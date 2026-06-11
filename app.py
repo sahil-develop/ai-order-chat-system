@@ -1,7 +1,21 @@
 from flask import Flask
+from flask_restx import Api
+
+from routes.stores import ns as stores_ns
 
 app = Flask(__name__)
 app.config["SECRET_KEY"] = "change-this-secret-in-production"
+
+api = Api(
+    app,
+    version="1.0",
+    title="Multi-Tenant Customer Service API",
+    description="AI-powered customer service platform.",
+    doc="/swagger",
+    prefix="",
+)
+
+api.add_namespace(stores_ns)
 
 
 @app.get("/health")
