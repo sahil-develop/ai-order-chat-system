@@ -3,6 +3,7 @@ from flask_restx import Api
 
 from routes.stores import ns as stores_ns
 from routes.inventory import ns as inventory_ns
+from routes.orders import ns as orders_ns
 
 app = Flask(__name__)
 app.config["SECRET_KEY"] = "change-this-secret-in-production"
@@ -18,6 +19,7 @@ api = Api(
 
 api.add_namespace(stores_ns)
 api.add_namespace(inventory_ns)
+api.add_namespace(orders_ns)
 
 
 @app.get("/health")
