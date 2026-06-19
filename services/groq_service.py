@@ -79,3 +79,31 @@ _TOOLS = [
         },
     },
 ]
+
+
+def _run_tool(name: str, args: dict, store_id: str) -> str:
+    if name == "get_order_details":
+        order = mock_orders.get_order(store_id, args["order_id"])
+        if order:
+            return json.dumps(order)
+        return json.dumps({"error": f"No order found with ID '{args['order_id']}'"})
+    if name == "cancel_order":
+        result, error = mock_orders.cancel_order(store_id, args["order_id"])
+        if error:
+            return json.dumps({"error": error})
+        return json.dumps(result)
+    if name == "search_policies":
+        docs = chroma_service.search_policies(
+            store_id, args["query"], policy_type=args.get("policy_type", "all")
+        )
+        if not docs:
+            return json.dumps({"message": "No policy information found."})
+        return json.dumps({"results": docs})
+    if name == "search_inventory":
+        inventory = storage.get_inventory(store_id)
+        q = args["query"].lower()
+        hits = [item for item in inventory if q in json.dumps(item).lower()]
+        if not hits:
+            return json.dumps({"message": "No matching products found."})
+        return json.dumps({"results": hits[:10]})
+    return json.dumps({"error": f"Unknown tool: {name}"})
