@@ -72,7 +72,8 @@ class OrderList(Resource):
     def post(self, store_id):
         if not storage.get_store(store_id):
             ns.abort(404, f"Store '{store_id}' not found")
-        return mock_orders.create_order(store_id, ns.payload), 201
+        order = mock_orders.create_order(store_id, ns.payload)
+        return order, 201
 
 
 @ns.route("/<string:store_id>/orders/<string:order_id>")
@@ -94,7 +95,14 @@ class OrderDetail(Resource):
 @ns.param("store_id", "Store UUID")
 @ns.param("order_id", "Order ID to cancel")
 class CancelOrder(Resource):
-    @ns.doc("cancel_order", description="Cancel an order. Auto-refund if total < threshold, else manager ticket.")
+    @ns.doc(
+        "cancel_order",
+        description=(
+            f"Cancel an order directly (bypasses AI). "
+            f"Auto-refund if total < ${mock_orders.config.REFUND_THRESHOLD:.2f}, "
+            f"otherwise creates a manager review ticket."
+        ),
+    )
     @ns.expect(_cancel_model)
     def post(self, store_id, order_id):
         if not storage.get_store(store_id):
@@ -108,7 +116,7 @@ class CancelOrder(Resource):
 @ns.route("/<string:store_id>/tickets")
 @ns.param("store_id", "Store UUID")
 class TicketList(Resource):
-    @ns.doc("list_tickets", description="List all manager review tickets")
+    @ns.doc("list_tickets", description="List all manager review tickets (across all stores, global mock store)")
     @ns.marshal_list_with(_ticket_model)
     def get(self, store_id):
         if not storage.get_store(store_id):
