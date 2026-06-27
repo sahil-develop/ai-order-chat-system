@@ -34,14 +34,22 @@ class Inventory(Resource):
             ns.abort(404, f"Store '{store_id}' not found")
         return storage.get_inventory(store_id), 200
 
-    @ns.doc("upload_inventory", description="Upload / replace store inventory. Body must be a JSON array.")
+    @ns.doc(
+        "upload_inventory",
+        description=(
+            "Upload / replace store inventory. Body must be a JSON array of product objects. "
+            "Each object can have any fields (name, sku, price, stock, description, etc.)."
+        ),
+    )
     @ns.expect([_product_model], validate=False)
     @ns.marshal_with(_upload_resp)
     def post(self, store_id):
         if not storage.get_store(store_id):
             ns.abort(404, f"Store '{store_id}' not found")
+
         data = request.get_json(force=True, silent=True)
         if not isinstance(data, list):
             ns.abort(400, "Request body must be a JSON array of product objects")
+
         storage.save_inventory(store_id, data)
         return {"message": "Inventory updated successfully", "count": len(data)}, 200
